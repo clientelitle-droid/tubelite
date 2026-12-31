@@ -32,14 +32,31 @@ class MainActivity : Activity() {
     private lateinit var view: PlayerView
     private lateinit var bar: LinearLayout
     private lateinit var list: ListView
+    private fun load(key: String) = org.json.JSONArray(getSharedPreferences("lib", 0).getString(key, "[]"))
+
+    private fun remember(key: String, url: String, name: String) {
+        val old = load(key)
+        val new = org.json.JSONArray().put(org.json.JSONArray().put(url).put(name))
+        for (i in 0 until old.length()) {
+            if (new.length() < 50 && old.getJSONArray(i).getString(0) != url) new.put(old.getJSONArray(i))
+        }
+        getSharedPreferences("lib", 0).edit().putString(key, new.toString()).apply()
+    }
+
+    private fun saved(key: String) {
+        val a = load(key)
+        results.clear()
+        for (i in 0 until a.length()) {
+            val v = a.getJSONArray(i)
+            val item = StreamInfoItem(0, v.getString(0), v.getString(1), org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM)
+            item.setUploaderName("")
+            results.add(item)
+        }
+        rows.notifyDataSetChanged()
+    }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        getSystemService(android.app.ActivityManager::class.java)
-            .getHistoricalProcessExitReasons(null, 0, 1).firstOrNull()?.let {
-                android.app.AlertDialog.Builder(this).setTitle("Cierre")
-                    .setMessage("motivo ${it.reason}\n${it.description}").show()
-            }
         val log = getSharedPreferences("e", 0)
         log.getString("c", null)?.let {
             android.app.AlertDialog.Builder(this).setTitle("Error").setMessage(it).show()
@@ -69,9 +86,11 @@ class MainActivity : Activity() {
         bar = LinearLayout(this).apply {
             addView(search, LinearLayout.LayoutParams(0, -2, 1f)); addView(q)
         }
+        for ((icon, key) in listOf("★" to "fav", "⏱" to "hist")) bar.addView(Button(this).apply { text = icon; minWidth = 0; minimumWidth = 0; setOnClickListener { saved(key) } })
         list = ListView(this).apply {
             adapter = rows
             setOnItemClickListener { _, _, i, _ -> play(results[i].url) }
+            setOnItemLongClickListener { _, _, i, _ -> remember("fav", results[i].url, results[i].name); Toast.makeText(context, "Guardado en ★", Toast.LENGTH_SHORT).show(); true }
         }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -96,7 +115,7 @@ class MainActivity : Activity() {
             val item = results[i]
             (row.getChildAt(1) as TextView).text = "${item.name}\n${item.uploaderName}"
             val img = row.getChildAt(0) as ImageView
-            val url = item.thumbnails.firstOrNull()?.url
+            val url = item.thumbnails.firstOrNull()?.url ?: "https://i.ytimg.com/vi/${Uri.parse(item.url).getQueryParameter("v")}/mqdefault.jpg"
             img.tag = url
             img.setImageBitmap(url?.let { thumbs.get(it) })
             if (url != null && thumbs.get(url) == null) task({
@@ -147,6 +166,7 @@ class MainActivity : Activity() {
                 .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse(uri)).setExtras(extras).build())
                 .build())
             prepare(); play()
+            remember("hist", url, info.name)
         }
     }
 

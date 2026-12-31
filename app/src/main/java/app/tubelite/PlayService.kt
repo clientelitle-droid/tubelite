@@ -33,6 +33,7 @@ class PlayService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        skipSponsors(player)
         session = MediaSession.Builder(this, player).setCallback(object : MediaSession.Callback {
             override fun onAddMediaItems(s: MediaSession, c: MediaSession.ControllerInfo, items: List<MediaItem>) =
                 Futures.immediateFuture(items.map {
