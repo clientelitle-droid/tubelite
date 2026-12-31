@@ -51,7 +51,7 @@ class MainActivity : Activity() {
         val dp = resources.displayMetrics.density
         view = PlayerView(this)
         val search = EditText(this).apply {
-            hint = "Buscar"; isSingleLine = true; imeOptions = EditorInfo.IME_ACTION_SEARCH
+            hint = "Buscar v2"; isSingleLine = true; imeOptions = EditorInfo.IME_ACTION_SEARCH
             setOnEditorActionListener { v, _, _ -> search(v.text.toString()); true }
         }
         val q = Button(this).apply {
