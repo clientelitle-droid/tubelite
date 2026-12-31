@@ -35,6 +35,11 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        getSystemService(android.app.ActivityManager::class.java)
+            .getHistoricalProcessExitReasons(null, 0, 1).firstOrNull()?.let {
+                android.app.AlertDialog.Builder(this).setTitle("Cierre")
+                    .setMessage("motivo ${it.reason}\n${it.description}").show()
+            }
         val log = getSharedPreferences("e", 0)
         log.getString("c", null)?.let {
             android.app.AlertDialog.Builder(this).setTitle("Error").setMessage(it).show()
