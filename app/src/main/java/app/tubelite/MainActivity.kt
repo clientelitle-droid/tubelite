@@ -35,6 +35,16 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        val log = getSharedPreferences("e", 0)
+        log.getString("c", null)?.let {
+            android.app.AlertDialog.Builder(this).setTitle("Error").setMessage(it).show()
+            log.edit().remove("c").apply()
+        }
+        val old = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            log.edit().putString("c", e.stackTraceToString().take(1500)).commit()
+            old?.uncaughtException(t, e)
+        }
         NewPipe.init(Net)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
         val dp = resources.displayMetrics.density
@@ -97,8 +107,8 @@ class MainActivity : Activity() {
             try {
                 val r = work()
                 runOnUiThread { if (!isDestroyed) done(r) }
-            } catch (e: Exception) {
-                runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show() }
+            } catch (e: Throwable) {
+                runOnUiThread { Toast.makeText(this, "Error: $e", Toast.LENGTH_LONG).show() }
             }
         }
     }
