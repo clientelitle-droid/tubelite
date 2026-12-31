@@ -32,6 +32,29 @@ class MainActivity : Activity() {
     private lateinit var view: PlayerView
     private lateinit var bar: LinearLayout
     private lateinit var list: ListView
+    private fun menu(item: StreamInfoItem) {
+        android.app.AlertDialog.Builder(this).setItems(arrayOf("Guardar en ★", "Suscribirse al canal")) { _, n ->
+            val channel = item.uploaderUrl
+            if (n == 0) remember("fav", item.url, item.name)
+            else if (channel != null) remember("subs", channel, item.uploaderName ?: "Canal")
+            else Toast.makeText(this, "Suscríbete desde la búsqueda", Toast.LENGTH_SHORT).show()
+        }.show()
+    }
+
+    private fun channels() {
+        val a = load("subs")
+        val names = Array(a.length()) { a.getJSONArray(it).getString(1) }
+        android.app.AlertDialog.Builder(this).setTitle("Suscripciones").setItems(names) { _, n ->
+            val url = a.getJSONArray(n).getString(0)
+            task({
+                val tab = org.schabi.newpipe.extractor.channel.ChannelInfo.getInfo(ServiceList.YouTube, url)
+                    .tabs.first { "videos" in it.contentFilters }
+                org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo.getInfo(ServiceList.YouTube, tab)
+                    .relatedItems.filterIsInstance<StreamInfoItem>()
+            }) { results.clear(); results.addAll(it); rows.notifyDataSetChanged() }
+        }.show()
+    }
+
     private fun load(key: String) = org.json.JSONArray(getSharedPreferences("lib", 0).getString(key, "[]"))
 
     private fun remember(key: String, url: String, name: String) {
@@ -87,10 +110,11 @@ class MainActivity : Activity() {
             addView(search, LinearLayout.LayoutParams(0, -2, 1f)); addView(q)
         }
         for ((icon, key) in listOf("★" to "fav", "⏱" to "hist")) bar.addView(Button(this).apply { text = icon; minWidth = 0; minimumWidth = 0; setOnClickListener { saved(key) } })
+        bar.addView(Button(this).apply { text = "📺"; minWidth = 0; minimumWidth = 0; setOnClickListener { channels() } })
         list = ListView(this).apply {
             adapter = rows
             setOnItemClickListener { _, _, i, _ -> play(results[i].url) }
-            setOnItemLongClickListener { _, _, i, _ -> remember("fav", results[i].url, results[i].name); Toast.makeText(context, "Guardado en ★", Toast.LENGTH_SHORT).show(); true }
+            setOnItemLongClickListener { _, _, i, _ -> menu(results[i]); true }
         }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
