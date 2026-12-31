@@ -7,7 +7,7 @@ import androidx.media3.common.Player
 import org.json.JSONArray
 import kotlin.concurrent.thread
 
-fun skipSponsors(player: Player) {
+fun skipSponsors(player: Player, pos: android.content.SharedPreferences) {
     val h = Handler(Looper.getMainLooper())
     var id: String? = null
     var cuts = listOf<Pair<Long, Long>>()
@@ -17,6 +17,7 @@ fun skipSponsors(player: Player) {
             if (now != id) {
                 id = now
                 cuts = emptyList()
+                now?.let { val t = pos.getLong(it, 0); if (t > 5000) player.seekTo(t) }
                 if (now != null) thread {
                     try {
                         val url = "https://sponsor.ajay.app/api/skipSegments?videoID=$now&category=sponsor"
@@ -34,6 +35,7 @@ fun skipSponsors(player: Player) {
                 }
             }
             val p = player.currentPosition
+            id?.let { if (p > 0) pos.edit().putLong(it, if (player.duration > 0 && player.duration - p < 10000) 0 else p).apply() }
             cuts.firstOrNull { p >= it.first && p < it.second - 500 }?.let { player.seekTo(it.second) }
             h.postDelayed(this, 500)
         }

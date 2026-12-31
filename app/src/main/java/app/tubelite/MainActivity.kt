@@ -47,10 +47,27 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun related(url: String) = task({ StreamInfo.getInfo(ServiceList.YouTube, url).relatedItems.filterIsInstance<StreamInfoItem>() }) {
+        results.clear(); results.addAll(it); rows.notifyDataSetChanged()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (player?.isPlaying == true) enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build())
+    }
+
+    override fun onPictureInPictureModeChanged(pip: Boolean, c: Configuration) {
+        super.onPictureInPictureModeChanged(pip, c)
+        view.useController = !pip
+        bar.visibility = if (pip) View.GONE else View.VISIBLE
+        list.visibility = bar.visibility
+        view.layoutParams = view.layoutParams.apply { height = if (pip) -1 else (220 * resources.displayMetrics.density).toInt() }
+    }
+
     private fun menu(item: StreamInfoItem) {
-        android.app.AlertDialog.Builder(this).setItems(arrayOf("Guardar en ★", "Suscribirse al canal", "Descargar 360p")) { _, n ->
+        android.app.AlertDialog.Builder(this).setItems(arrayOf("Guardar en ★", "Suscribirse al canal", "Descargar 360p", "Relacionados")) { _, n ->
             val channel = item.uploaderUrl
-            if (n == 2) download(item.url) else if (n == 0) remember("fav", item.url, item.name)
+            if (n == 3) related(item.url) else if (n == 2) download(item.url) else if (n == 0) remember("fav", item.url, item.name)
             else if (channel != null) remember("subs", channel, item.uploaderName ?: "Canal")
             else Toast.makeText(this, "Suscríbete desde la búsqueda", Toast.LENGTH_SHORT).show()
         }.show()
