@@ -43,6 +43,7 @@ class MainActivity : Activity() {
         val old = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             log.edit().putString("c", e.stackTraceToString().take(1500)).commit()
+            (getSystemService("clipboard") as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("error", e.stackTraceToString().take(3000)))
             old?.uncaughtException(t, e)
         }
         NewPipe.init(Net)
