@@ -9,6 +9,7 @@ jobs:
         with: {distribution: temurin, java-version: 17}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.10.2'}
+      - run: mkdir -p ~/.android && echo "${{ secrets.KS }}" | base64 -d > ~/.android/debug.keystore
       - run: gradle assembleRelease
       - uses: actions/upload-artifact@v4
         with: {name: TubeLite, path: app/build/outputs/apk/release/*.apk}

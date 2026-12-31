@@ -32,10 +32,25 @@ class MainActivity : Activity() {
     private lateinit var view: PlayerView
     private lateinit var bar: LinearLayout
     private lateinit var list: ListView
+    private fun download(url: String) = task({ StreamInfo.getInfo(ServiceList.YouTube, url) }) { info ->
+        val s = info.videoStreams.firstOrNull { it.isUrl }
+        if (s == null) Toast.makeText(this, "No se puede descargar este video", Toast.LENGTH_LONG).show()
+        else {
+            val name = info.name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(80) + ".mp4"
+            getSystemService(android.app.DownloadManager::class.java).enqueue(
+                android.app.DownloadManager.Request(Uri.parse(s.content))
+                    .addRequestHeader("User-Agent", UA)
+                    .setTitle(name)
+                    .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name))
+            Toast.makeText(this, "Descargando…", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun menu(item: StreamInfoItem) {
-        android.app.AlertDialog.Builder(this).setItems(arrayOf("Guardar en ★", "Suscribirse al canal")) { _, n ->
+        android.app.AlertDialog.Builder(this).setItems(arrayOf("Guardar en ★", "Suscribirse al canal", "Descargar 360p")) { _, n ->
             val channel = item.uploaderUrl
-            if (n == 0) remember("fav", item.url, item.name)
+            if (n == 2) download(item.url) else if (n == 0) remember("fav", item.url, item.name)
             else if (channel != null) remember("subs", channel, item.uploaderName ?: "Canal")
             else Toast.makeText(this, "Suscríbete desde la búsqueda", Toast.LENGTH_SHORT).show()
         }.show()
